@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.2.0](https://github.com/flock-php/flock/compare/v1.1.1...v1.2.0) (2026-11-28)
+
+
+### Features
+
+* **cli:** exit with status 4 when the permission prompt is declined ([4717dfe](https://github.com/flock-php/flock/commit/4717dfe2d91addee17e77b20d5863bf17b02c746))
+* quitting Flock stops it, and a stopped Flock stays stopped ([59a012b](https://github.com/flock-php/flock/commit/59a012b2ce50703ec3102e07d0a1c5e0fcc80d2d))
+* quitting Flock stops it, and a stopped Flock stays stopped ([cd322de](https://github.com/flock-php/flock/commit/cd322deb53840f8e5d2cd0cc4b0f2b3d81ab29d6)), closes [#157](https://github.com/flock-php/flock/issues/157)
+* **sites:** serve a new site as a domain of your choosing ([8951d12](https://github.com/flock-php/flock/commit/8951d127549e015fc6c5b1dbdd9335789f8092d8))
+* stop and start Flock from UI and CLI ([b8a810b](https://github.com/flock-php/flock/commit/b8a810b839e5c695424e5d3fad146f94f263274b))
+
+
+### Bug Fixes
+
+* address review findings on quitting, and draw the dot icons without a mask ([5f79f00](https://github.com/flock-php/flock/commit/5f79f00dc829556be3da1a1dc649e4c7cf9b7a6e))
+* **cli:** ask zsh for ZDOTDIR when it is not in the environment ([85f974b](https://github.com/flock-php/flock/commit/85f974babeacd7bea13551d87339f569cf5c8514))
+* **cli:** bound the zsh lookup and mark its answer ([6c3ca1b](https://github.com/flock-php/flock/commit/6c3ca1b277483b8f24211c06a0d06a1563ae1f91))
+* **cli:** respect ZDOTDIR when adding Flock to the zsh PATH ([e1b03cb](https://github.com/flock-php/flock/commit/e1b03cb61ed4306733d75edee65f787aad9d093a))
+* keep a stopped Flock stopped over a Windows update, forget a failed stop, and show red only after a while ([0e1dd8e](https://github.com/flock-php/flock/commit/0e1dd8ef32e359192fb4598516e4da479ec464d7))
+* keep Flock stopped over an app relaunch and settle quit races; say when a stop ends ([86c30e8](https://github.com/flock-php/flock/commit/86c30e86601335dbb0458668134618c0f2a3975f))
+* **linux:** draw the tray icons' cut-outs as holes, not a mask ([6c898f3](https://github.com/flock-php/flock/commit/6c898f39606cc38fd87513209875922429d3087b))
+* **sites:** keep a site's own domain where its name was used ([fb5f404](https://github.com/flock-php/flock/commit/fb5f404f7c4ff8a80ee673a6fe5375114c4066c7))
+* **windows:** polish settings and tray UI ([63fa89a](https://github.com/flock-php/flock/commit/63fa89ab42eb657cd9e5206a872989a53345f0ba))
+* **windows:** rename a variable declared twice in the Settings window ([bbfcf2c](https://github.com/flock-php/flock/commit/bbfcf2c59f39a02a9e71586e464269ccf1b9e94c))
+* **worktrees:** don't serve a worktree at another site's domain ([00254cb](https://github.com/flock-php/flock/commit/00254cbc61b8ab3654971c0c9fe9898b8f8d22e5))
+
 ## [1.1.1](https://github.com/flock-php/flock/compare/v1.1.0...v1.1.1) (2026-11-24)
 
 
