@@ -168,6 +168,14 @@ flock sites
 ```
 
 This lists every linked and parked site with its PHP version (its Node.js version for a Node.js app), URL and path, and every proxy with its URL and upstream.
+
+To list only the sites you linked, without parked sites and proxies:
+
+```bash
+flock links
+```
+
+`flock sites --linked` does the same. A linked site's git worktrees are listed with it. If you come from Herd or Valet, this is `herd links` / `valet links`.
 :::
 
 ## Document root

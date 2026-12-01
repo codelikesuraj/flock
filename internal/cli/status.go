@@ -104,10 +104,17 @@ func newStatusCommand() *cobra.Command {
 	}
 }
 
-func newSitesCommand() *cobra.Command {
-	return &cobra.Command{
-		Use:   "sites",
-		Short: "List linked and parked sites, and proxies",
+// newSitesCommand builds `sites` (linked=false) and `links` (linked=true), which is
+// `flock sites --linked`.
+func newSitesCommand(linked bool) *cobra.Command {
+	use, short := "sites", "List linked and parked sites, and proxies"
+	if linked {
+		use, short = "links", "List linked sites (the same as `flock sites --linked`)"
+	}
+
+	cmd := &cobra.Command{
+		Use:   use,
+		Short: short,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			s, err := load()
 			if err != nil {
@@ -119,7 +126,15 @@ func newSitesCommand() *cobra.Command {
 
 			st, err := s.client().Status(cmd.Context())
 			if err == nil {
+				// A worktree is linked when the site it is a worktree of is.
+				parked := map[string]bool{}
 				for _, site := range st.Sites {
+					parked[site.Name] = site.Parked
+				}
+				for _, site := range st.Sites {
+					if linked && (site.Parked || parked[site.Parent]) {
+						continue
+					}
 					url := site.URL
 					if site.Problem != "" {
 						url = "⚠ " + site.Problem
@@ -139,12 +154,22 @@ func newSitesCommand() *cobra.Command {
 					}
 					fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", site.Name, version, url, root, site.Path)
 				}
-				printProxyRows(w, proxyRows(&st, s.cfg))
+				if !linked {
+					printProxyRows(w, proxyRows(&st, s.cfg))
+				}
 				return w.Flush()
 			}
 
 			// Daemon down: show what the config says.
-			for _, site := range s.cfg.AllSites() {
+			sites := s.cfg.AllSites()
+			parked := map[string]bool{}
+			for _, site := range sites {
+				parked[site.Name] = site.Parked
+			}
+			for _, site := range sites {
+				if linked && (site.Parked || parked[site.Parent]) {
+					continue
+				}
 				scheme := "http"
 				if site.Secured {
 					scheme = "https"
@@ -155,10 +180,16 @@ func newSitesCommand() *cobra.Command {
 				}
 				fmt.Fprintf(w, "%s\t%s\t%s://%s\t%s\t%s\n", site.Name, version, scheme, s.cfg.Domain(site), root, site.Path)
 			}
-			printProxyRows(w, proxyRows(nil, s.cfg))
+			if !linked {
+				printProxyRows(w, proxyRows(nil, s.cfg))
+			}
 			return w.Flush()
 		},
 	}
+	if !linked {
+		cmd.Flags().BoolVar(&linked, "linked", false, "list only linked sites (flock links does the same)")
+	}
+	return cmd
 }
 
 // printProxyRows adds the proxies to `flock sites`: "proxy" where a site has its PHP version, and the

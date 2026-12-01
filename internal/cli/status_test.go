@@ -27,3 +27,18 @@ func TestShareLineNamesEveryState(t *testing.T) {
 		}
 	}
 }
+
+func TestLinksIsSitesWithLinked(t *testing.T) {
+	for _, name := range []string{"sites", "links"} {
+		if cmd, _, err := NewRootCommand().Find([]string{name}); err != nil || cmd.Name() != name {
+			t.Fatalf("flock %s: got %s %v", name, cmd.Name(), err)
+		}
+	}
+	// Only `sites` takes the flag: `links` is always linked.
+	if err := newSitesCommand(false).ParseFlags([]string{"--linked"}); err != nil {
+		t.Fatalf("flock sites --linked: %v", err)
+	}
+	if newSitesCommand(true).Flags().Lookup("linked") != nil {
+		t.Fatal("flock links has a --linked flag")
+	}
+}
