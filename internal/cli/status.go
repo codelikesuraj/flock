@@ -104,35 +104,28 @@ func newStatusCommand() *cobra.Command {
 	}
 }
 
-// newSitesCommand builds `sites` (linked=false) and `links` (linked=true), which is
-// `flock sites --linked`.
-func newSitesCommand(linked bool) *cobra.Command {
-	use, short := "sites", "List linked and parked sites, and proxies"
-	if linked {
-		use, short = "links", "List linked sites (the same as `flock sites --linked`)"
-	}
-
+func newSitesCommand() *cobra.Command {
+	var linked bool
 	cmd := &cobra.Command{
-		Use:   use,
-		Short: short,
+		Use:     "sites",
+		Aliases: []string{"links"},
+		Short:   "List linked and parked sites, and proxies",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			s, err := load()
 			if err != nil {
 				return err
 			}
+			// `flock links` is `flock sites --linked`.
+			linked = linked || cmd.CalledAs() == "links"
 
 			w := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 2, ' ', 0)
 			fmt.Fprintln(w, "SITE\tPHP\tURL\tROOT\tPATH")
 
 			st, err := s.client().Status(cmd.Context())
 			if err == nil {
-				// A worktree is linked when the site it is a worktree of is.
-				parked := map[string]bool{}
 				for _, site := range st.Sites {
-					parked[site.Name] = site.Parked
-				}
-				for _, site := range st.Sites {
-					if linked && (site.Parked || parked[site.Parent]) {
+					// Parked sites and worktrees are found, not linked.
+					if linked && (site.Parked || site.Parent != "") {
 						continue
 					}
 					url := site.URL
@@ -161,13 +154,8 @@ func newSitesCommand(linked bool) *cobra.Command {
 			}
 
 			// Daemon down: show what the config says.
-			sites := s.cfg.AllSites()
-			parked := map[string]bool{}
-			for _, site := range sites {
-				parked[site.Name] = site.Parked
-			}
-			for _, site := range sites {
-				if linked && (site.Parked || parked[site.Parent]) {
+			for _, site := range s.cfg.AllSites() {
+				if linked && (site.Parked || site.Parent != "") {
 					continue
 				}
 				scheme := "http"
@@ -186,9 +174,7 @@ func newSitesCommand(linked bool) *cobra.Command {
 			return w.Flush()
 		},
 	}
-	if !linked {
-		cmd.Flags().BoolVar(&linked, "linked", false, "list only linked sites (flock links does the same)")
-	}
+	cmd.Flags().BoolVar(&linked, "linked", false, "list only linked sites (flock links does the same)")
 	return cmd
 }
 
