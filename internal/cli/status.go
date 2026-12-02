@@ -109,7 +109,7 @@ func newSitesCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "sites",
 		Aliases: []string{"links"},
-		Short:   "List linked and parked sites, and proxies",
+		Short:   "List linked and parked sites, and proxies (links: only linked sites)",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			s, err := load()
 			if err != nil {
