@@ -12,6 +12,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"flock/internal/sitetype"
 )
 
 // Config is stored as JSON in <root>/config.json.
@@ -122,8 +124,8 @@ type Site struct {
 	// Domain is the domain the site is served as when it isn't <name>.<tld>, e.g.
 	// "filament.ui-playground.test" for the site filament-ui-playground (see SetDomain).
 	Domain string `json:"domain,omitempty"`
-	// Type is what the site is: TypePHP, TypeNode or TypeRust. Sites stored before types existed
-	// have none, which means TypePHP (see Kind); Load fills it in, so they're saved with it.
+	// Type is what the site is: TypePHP, TypeNode, TypeRust or TypeGo. Sites stored before types
+	// existed have none, which means TypePHP (see Kind); Load fills it in, so they're saved with it.
 	Type    string `json:"type,omitempty"`
 	PHP     string `json:"php,omitempty"`  // "8.5"; empty means Config.DefaultPHP
 	Node    string `json:"node,omitempty"` // major, e.g. "22"; empty means Config.DefaultNode
@@ -155,6 +157,9 @@ type Site struct {
 	// WebSocket and broadcast requests there. The port is kept while Reverb is off.
 	Reverb     bool `json:"reverb,omitempty"`
 	ReverbPort int  `json:"reverb_port,omitempty"`
+
+	// NoWorktrees turns off automatic discovery and serving of git worktrees of this site.
+	NoWorktrees bool `json:"no_worktrees,omitempty"`
 }
 
 // Servers and worker modes of a site (see Site.Server and Site.Worker).
@@ -381,7 +386,8 @@ func (c *Config) AllSites() []Site {
 	return sites
 }
 
-// FindSite looks a site up by name among all sites.
+// FindSite looks a site up by name among all sites. It discovers them all on each call: a caller
+// that looks up many sites uses SitesByName.
 func (c *Config) FindSite(name string) (Site, bool) {
 	for _, s := range c.AllSites() {
 		if s.Name == name {
@@ -389,6 +395,19 @@ func (c *Config) FindSite(name string) (Site, bool) {
 		}
 	}
 	return Site{}, false
+}
+
+// SitesByName looks sites up by name among sites, as FindSite does among all sites.
+func SitesByName(sites []Site) func(name string) (Site, bool) {
+	byName := make(map[string]Site, len(sites))
+	for _, s := range sites {
+		byName[s.Name] = s
+	}
+
+	return func(name string) (Site, bool) {
+		s, ok := byName[name]
+		return s, ok
+	}
 }
 
 // SiteForDir returns the site whose path contains dir (deepest match wins). Without a match it
@@ -425,12 +444,11 @@ func (c *Config) Upsert(site Site) error {
 	if site.IsWorktree() {
 		return fmt.Errorf("%s is a git worktree of %s and uses its settings — change them on %s", site.Name, site.Parent, site.Parent)
 	}
-	switch site.Type {
-	case "":
+	switch {
+	case site.Type == "":
 		site.Type = DetectType(site.Path)
-	case TypePHP, TypeNode, TypeRust:
-	default:
-		return fmt.Errorf("unknown site type %q (php, node or rust)", site.Type)
+	case !sitetype.Valid(site.Type):
+		return fmt.Errorf("unknown site type %q (%s)", site.Type, Types)
 	}
 	if _, ok := c.FindProxy(site.Name); ok {
 		return fmt.Errorf("%s is a proxy's name — remove it with `flock unproxy %s` first, or choose another name", site.Name, site.Name)
