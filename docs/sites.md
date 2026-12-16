@@ -218,7 +218,7 @@ flock sites
 
 This lists every linked and parked site with its PHP version (its Node.js version for a Node.js app, "Rust" or "Go" for a Rust or Go app), URL and path, and every proxy with its URL and upstream.
 
-To list only the sites you linked, without parked sites, git worktrees and proxies:
+To list only the sites you linked, without parked sites, proxies and the git worktrees Flock finds by itself:
 
 ```bash
 flock links
